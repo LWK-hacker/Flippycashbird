@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wallet – Bird Cash Fly</title>
+  <meta name="description" content="View your coins balance, convert to PKR/USD, and withdraw via JazzCash, EasyPaisa or USDT." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --neon: #00f5ff; --neon2: #b44fff; --neon3: #ffcc00;
+      --bg: #0a0a14; --bg2: #0f0f1a;
+      --glass: rgba(255,255,255,0.04); --glass-border: rgba(0,245,255,0.15);
+      --text: #e8eaf6; --muted: #8892a4; --error: #ff4d6d; --success: #00f5a0;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    /* NAV */
+    nav { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: rgba(10,10,20,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--glass-border); }
+    .nav-logo { font-size: 1.15rem; font-weight: 800; color: var(--neon); text-shadow: 0 0 10px var(--neon); text-decoration: none; }
+    .nav-links { display: flex; gap: 6px; }
+    .nav-links a { color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; transition: all 0.2s; }
+    .nav-links a:hover, .nav-links a.active { background: var(--glass); color: var(--neon); border: 1px solid var(--glass-border); }
+    /* MAIN */
+    main { max-width: 700px; margin: 0 auto; padding: 28px 16px 60px; }
+    /* BALANCE CARD */
+    .balance-card {
+      background: linear-gradient(135deg, rgba(0,245,255,0.08), rgba(180,79,255,0.08));
+      border: 1px solid var(--glass-border); border-radius: 24px; padding: 32px 28px;
+      margin-bottom: 20px; position: relative; overflow: hidden;
+      animation: slideUp 0.4s ease;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .balance-card::before {
+      content: ''; position: absolute; top: -60px; right: -60px;
+      width: 200px; height: 200px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,245,255,0.1), transparent);
+      pointer-events: none;
+    }
+    .balance-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .balance-amount {
+      font-size: clamp(2.4rem, 8vw, 3.6rem); font-weight: 900; line-height: 1;
+      color: var(--neon3); text-shadow: 0 0 24px rgba(255,204,0,0.6);
+      margin-bottom: 4px; transition: all 0.4s;
+    }
+    .balance-unit { font-size: 1rem; color: var(--muted); margin-bottom: 20px; }
+    .convert-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .convert-badge {
+      background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border);
+      border-radius: 10px; padding: 10px 16px;
+      display: flex; flex-direction: column; min-width: 120px;
+    }
+    .convert-badge .cv-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+    .convert-badge .cv-val { font-size: 1.1rem; font-weight: 800; color: var(--success); text-shadow: 0 0 8px rgba(0,245,160,0.4); }
+    /* SECTION TITLE */
+    .sec-title { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .sec-title span { color: var(--neon); }
+    /* MINI CARDS ROW */
+    .mini-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .mini-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 14px; padding: 14px 12px; text-align: center; transition: all 0.2s; }
+    .mini-card:hover { border-color: rgba(0,245,255,0.3); transform: translateY(-2px); }
+    .mini-icon { font-size: 1.4rem; margin-bottom: 6px; }
+    .mini-val { font-size: 1rem; font-weight: 800; color: var(--neon3); }
+    .mini-label { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+    /* WITHDRAWAL FORM */
+    .form-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px; padding: 28px 24px; margin-bottom: 20px; animation: slideUp 0.5s ease; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 7px; letter-spacing: 0.3px; text-transform: uppercase; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: rgba(0,0,0,0.35); border: 1.5px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 12px 14px; color: var(--text); font-size: 0.92rem;
+      outline: none; transition: all 0.25s; font-family: inherit; appearance: none; -webkit-appearance: none;
+    }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238892a4' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--neon); box-shadow: 0 0 0 3px rgba(0,245,255,0.1); background: rgba(0,245,255,0.03); }
+    input::placeholder { color: rgba(136,146,164,0.5); }
+    select option { background: #0f0f1a; }
+    .field-hint { font-size: 0.75rem; color: var(--muted); margin-top: 5px; }
+    .field-error { font-size: 0.78rem; color: var(--error); margin-top: 5px; display: none; }
+    .method-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .method-btn {
+      padding: 12px 8px; border: 1.5px solid rgba(255,255,255,0.08);
+      border-radius: 12px; background: rgba(0,0,0,0.2); color: var(--muted);
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center;
+    }
+    .method-btn:hover { border-color: var(--neon); color: var(--neon); }
+    .method-btn.selected { border-color: var(--neon); color: var(--neon); background: rgba(0,245,255,0.08); box-shadow: 0 0 12px rgba(0,245,255,0.2); }
+    .method-icon { font-size: 1.3rem; display: block; margin-bottom: 4px; }
+    .coin-preview { display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.25); border: 1px solid var(--glass-border); border-radius: 10px; padding: 10px 14px; margin-top: 8px; }
+    .coin-preview .cp-label { font-size: 0.78rem; color: var(--muted); }
+    .coin-preview .cp-val { font-size: 1rem; font-weight: 800; color: var(--success); }
+    .btn-withdraw {
+      width: 100%; padding: 15px; background: linear-gradient(135deg, var(--neon3), #ff8c00);
+      color: #0a0a14; font-weight: 900; font-size: 1rem; border: none;
+      border-radius: 14px; cursor: pointer; transition: all 0.25s;
+      box-shadow: 0 0 20px rgba(255,204,0,0.4); margin-top: 6px;
+    }
+    .btn-withdraw:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(255,204,0,0.6); }
+    .btn-withdraw:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    /* MIN INFO */
+    .min-info { display: flex; align-items: center; gap: 8px; background: rgba(255,204,0,0.06); border: 1px solid rgba(255,204,0,0.2); border-radius: 10px; padding: 10px 14px; margin-bottom: 18px; font-size: 0.82rem; color: rgba(255,204,0,0.8); }
+    /* TRANSACTION HISTORY */
+    .tx-list { }
+    .tx-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 8px;
+      transition: all 0.2s;
+    }
+    .tx-item:hover { border-color: rgba(0,245,255,0.25); }
+    .tx-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .tx-info { flex: 1; }
+    .tx-reason { font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }
+    .tx-date { font-size: 0.73rem; color: var(--muted); }
+    .tx-amount { font-size: 1rem; font-weight: 800; }
+    .tx-amount.credit { color: var(--success); }
+    .tx-amount.debit { color: var(--error); }
+    .tx-balance { font-size: 0.72rem; color: var(--muted); text-align: right; margin-top: 2px; }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 0.9rem; }
+    .empty-icon { font-size: 3rem; margin-bottom: 10px; opacity: 0.4; }
+    /* POPUPS */
+    .popup-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,0.8); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .popup-overlay.hidden { display: none; }
+    .popup-card { background: rgba(15,15,26,0.98); border-radius: 24px; padding: 36px 28px; max-width: 360px; width: 100%; text-align: center; animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+    @keyframes popIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-icon { font-size: 3.5rem; margin-bottom: 12px; }
+    .popup-title { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
+    .popup-msg { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 24px; }
+    .popup-detail { background: rgba(0,0,0,0.3); border-radius: 12px; padding: 14px; margin-bottom: 20px; text-align: left; font-size: 0.82rem; line-height: 1.7; }
+    .popup-detail strong { color: var(--neon3); }
+    .btn-popup { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--success), var(--neon)); color: #0a0a14; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; font-size: 0.95rem; transition: all 0.25s; margin-bottom: 10px; }
+    .btn-popup:hover { transform: scale(1.03); }
+    .btn-popup-secondary { width: 100%; padding: 11px; background: var(--glass); border: 1.5px solid var(--glass-border); color: var(--text); font-weight: 600; border-radius: 12px; cursor: pointer; font-size: 0.88rem; transition: all 0.2s; }
+    .btn-popup-secondary:hover { border-color: var(--neon); color: var(--neon); }
+    /* ERROR POPUP */
+    .err-popup-card { border: 1px solid rgba(255,77,109,0.35); }
+    .err-popup-card .popup-title { color: var(--error); }
+    @media (max-width: 600px) { .mini-cards { grid-template-columns: repeat(3,1fr); } .method-btns { grid-template-columns: repeat(3,1fr); } nav { flex-wrap: wrap; gap: 8px; } }
+    @media (max-width: 380px) { .mini-cards { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">🐦 Bird Cash Fly</a>
+  <div class="nav-links">
+    <a href="game.html">🎮 Play</a>
+    <a href="profile.html">👤 Profile</a>
+    <a href="wallet.html" class="active">💰 Wallet</a>
+  </div>
+</nav>
+
+<main>
+  <!-- BALANCE CARD -->
+  <div class="balance-card">
+    <div class="balance-label">🪙 Total Coins Balance</div>
+    <div class="balance-amount" id="balanceCoins">0</div>
+    <div class="balance-unit">coins available</div>
+    <div class="convert-row">
+      <div class="convert-badge">
+        <span class="cv-label">PKR Value</span>
+        <span class="cv-val" id="pkrVal">₨0.00</span>
+      </div>
+      <div class="convert-badge">
+        <span class="cv-label">USD Value</span>
+        <span class="cv-val" id="usdVal">$0.00</span>
+      </div>
+      <div class="convert-badge">
+        <span class="cv-label">Rate</span>
+        <span class="cv-val" style="color:var(--neon);">10:1 PKR</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINI STATS -->
+  <div class="mini-cards">
+    <div class="mini-card">
+      <div class="mini-icon">🏆</div>
+      <div class="mini-val" id="miniHigh">0</div>
+      <div class="mini-label">High Score</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-icon">🎮</div>
+      <div class="mini-val" id="miniGames">0</div>
+      <div class="mini-label">Games</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-icon">💸</div>
+      <div class="mini-val" id="miniWithdrawn">₨0</div>
+      <div class="mini-label">Withdrawn</div>
+    </div>
+  </div>
+
+  <!-- WITHDRAWAL FORM -->
+  <div class="form-card">
+    <div class="sec-title"><span>💸</span> Request Withdrawal</div>
+    <div class="min-info">⚠️ Minimum withdrawal: <strong>500 coins</strong> (₨50)</div>
+
+    <div class="form-group">
+      <label>Payment Method</label>
+      <div class="method-btns">
+        <button class="method-btn" onclick="selectMethod('jazzcash', this)">
+          <span class="method-icon">📱</span>JazzCash
+        </button>
+        <button class="method-btn" onclick="selectMethod('easypaisa', this)">
+          <span class="method-icon">💚</span>EasyPaisa
+        </button>
+        <button class="method-btn" onclick="selectMethod('usdt', this)">
+          <span class="method-icon">₮</span>USDT
+        </button>
+      </div>
+      <div class="field-error" id="errMethod"></div>
+    </div>
+
+    <div class="form-group">
+      <label id="acLabel">Account / Wallet Number</label>
+      <input type="text" id="accountNum" placeholder="Enter your account number or wallet address" />
+      <div class="field-error" id="errAccount"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Coins to Withdraw</label>
+      <input type="number" id="coinsInput" placeholder="Min 500 coins" min="500" oninput="updatePreview()" />
+      <div class="field-error" id="errCoins"></div>
+      <div class="coin-preview">
+        <span class="cp-label">PKR Value:</span>
+        <span class="cp-val" id="previewPKR">₨0.00</span>
+      </div>
+    </div>
+
+    <button class="btn-withdraw" id="withdrawBtn" onclick="submitWithdrawal()">
+      💸 Submit Withdrawal Request
+    </button>
+  </div>
+
+  <!-- TRANSACTION HISTORY -->
+  <div class="sec-title"><span>📋</span> Transaction History</div>
+  <div id="txList"></div>
+</main>
+
+<!-- SUCCESS POPUP -->
+<div class="popup-overlay hidden" id="successPopup">
+  <div class="popup-card" style="border:1px solid rgba(0,245,160,0.35);">
+    <div class="popup-icon">✅</div>
+    <div class="popup-title" style="color:var(--success);">Withdrawal Submitted!</div>
+    <div class="popup-msg">Your withdrawal request has been received. We'll process it via WhatsApp shortly.</div>
+    <div class="popup-detail" id="successDetail"></div>
+    <button class="btn-popup" onclick="goWhatsApp()">💬 Continue on WhatsApp</button>
+    <button class="btn-popup-secondary" onclick="closePopup('successPopup')">Close</button>
+  </div>
+</div>
+
+<!-- ERROR POPUP -->
+<div class="popup-overlay hidden" id="errorPopup">
+  <div class="popup-card err-popup-card">
+    <div class="popup-icon">❌</div>
+    <div class="popup-title">Error</div>
+    <div class="popup-msg" id="errorMsg"></div>
+    <button class="btn-popup" style="background:linear-gradient(135deg,var(--error),#ff8080);" onclick="closePopup('errorPopup')">OK, Got it</button>
+  </div>
+</div>
+
+<a href="https://wa.me/923367027845" target="_blank" style="position:fixed;bottom:24px;right:24px;z-index:999;background:#25d366;border-radius:50%;width:54px;height:54px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 18px rgba(37,211,102,0.5);font-size:1.5rem;animation:waPulse 2.5s infinite;">💬</a>
+<style>@keyframes waPulse{0%,100%{box-shadow:0 4px 18px rgba(37,211,102,0.5)}50%{box-shadow:0 4px 28px rgba(37,211,102,0.8),0 0 0 7px rgba(37,211,102,0.15)}}</style>
+
+<script>
+  const COINS_PER_PKR = 10;
+  const PKR_TO_USD = 0.0036; // approximate
+  const MIN_WITHDRAWAL = 500;
+  let selectedMethod = '';
+  let waMessage = '';
+
+  function getUser() {
+    const u = localStorage.getItem('bcf_user');
+    return u ? JSON.parse(u) : { coins: 0, highscore: 0, totalgames: 0, transactions: [] };
+  }
+  function saveUser(u) {
+    localStorage.setItem('bcf_user', JSON.stringify(u));
+    const users = JSON.parse(localStorage.getItem('bcf_users') || '[]');
+    const idx = users.findIndex(x => x.username === u.username);
+    if (idx >= 0) users[idx] = u;
+    localStorage.setItem('bcf_users', JSON.stringify(users));
+  }
+  function coinsToFiat(coins) {
+    const pkr = coins / COINS_PER_PKR;
+    const usd = pkr * PKR_TO_USD;
+    return { pkr, usd };
+  }
+  function updateDisplay() {
+    const u = getUser();
+    const coins = u.coins || 0;
+    const { pkr, usd } = coinsToFiat(coins);
+    document.getElementById('balanceCoins').textContent = coins.toLocaleString();
+    document.getElementById('pkrVal').textContent = '₨' + pkr.toFixed(2);
+    document.getElementById('usdVal').textContent = '$' + usd.toFixed(4);
+    document.getElementById('miniHigh').textContent = (u.highscore || 0).toLocaleString();
+    document.getElementById('miniGames').textContent = (u.totalgames || 0).toLocaleString();
+    // Calculate total withdrawn
+    const txs = u.transactions || [];
+    const withdrawn = txs.filter(t => t.type === 'debit').reduce((a, t) => a + t.amount, 0);
+    document.getElementById('miniWithdrawn').textContent = '₨' + (withdrawn / COINS_PER_PKR).toFixed(0);
+    renderTxHistory(txs);
+  }
+  function renderTxHistory(txs) {
+    const container = document.getElementById('txList');
+    if (!txs || txs.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div>No transactions yet.<br>Play games to earn coins!</div></div>';
+      return;
+    }
+    container.innerHTML = txs.slice(0, 30).map(tx => {
+      const isCredit = tx.type === 'credit';
+      const icon = isCredit ? '💰' : '💸';
+      const date = new Date(tx.date).toLocaleDateString('en-PK', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="tx-item">
+          <div class="tx-icon">${icon}</div>
+          <div class="tx-info">
+            <div class="tx-reason">${tx.reason || 'Transaction'}</div>
+            <div class="tx-date">${date}</div>
+          </div>
+          <div>
+            <div class="tx-amount ${isCredit ? 'credit' : 'debit'}">${isCredit ? '+' : '-'}${tx.amount.toLocaleString()} 🪙</div>
+            <div class="tx-balance">Bal: ${(tx.balance || 0).toLocaleString()}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+  function selectMethod(method, btn) {
+    selectedMethod = method;
+    document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    const labels = { jazzcash: 'JazzCash Mobile Number', easypaisa: 'EasyPaisa Mobile Number', usdt: 'USDT Wallet Address (TRC20)' };
+    document.getElementById('acLabel').textContent = labels[method];
+    document.getElementById('errMethod').style.display = 'none';
+  }
+  function updatePreview() {
+    const coins = parseInt(document.getElementById('coinsInput').value) || 0;
+    const pkr = coins / COINS_PER_PKR;
+    document.getElementById('previewPKR').textContent = '₨' + pkr.toFixed(2);
+  }
+  function submitWithdrawal() {
+    const u = getUser();
+    let valid = true;
+    ['errMethod','errAccount','errCoins'].forEach(id => document.getElementById(id).style.display = 'none');
+    function showErr(id, msg) { const el = document.getElementById(id); el.textContent = '⚠ ' + msg; el.style.display = 'block'; valid = false; }
+    if (!selectedMethod) { showErr('errMethod', 'Please select a payment method'); valid = false; }
+    const account = document.getElementById('accountNum').value.trim();
+    const coinsRaw = document.getElementById('coinsInput').value;
+    const coins = parseInt(coinsRaw);
+    if (!account) { showErr('errAccount', 'Please enter your account/wallet number'); valid = false; }
+    if (!coinsRaw || isNaN(coins) || coins <= 0) { showErr('errCoins', 'Please enter a valid coin amount'); valid = false; }
+    else if (coins < MIN_WITHDRAWAL) { showErr('errCoins', `Minimum withdrawal is ${MIN_WITHDRAWAL} coins (₨${MIN_WITHDRAWAL / COINS_PER_PKR})`); valid = false; }
+    else if (coins > (u.coins || 0)) { showErr('errCoins', `Insufficient balance. You have ${u.coins || 0} coins`); valid = false; }
+    if (!valid) return;
+    const { pkr } = coinsToFiat(coins);
+    const remaining = (u.coins || 0) - coins;
+    const btn = document.getElementById('withdrawBtn');
+    btn.disabled = true; btn.textContent = '⏳ Processing...';
+    setTimeout(() => {
+      // Deduct coins
+      u.coins = remaining;
+      if (!u.transactions) u.transactions = [];
+      u.transactions.unshift({
+        type: 'debit', amount: coins,
+        reason: `Withdrawal via ${selectedMethod.charAt(0).toUpperCase() + selectedMethod.slice(1)}`,
+        date: new Date().toISOString(), balance: remaining
+      });
+      if (u.transactions.length > 50) u.transactions.length = 50;
+      saveUser(u);
+      // WhatsApp message
+      const methodLabel = { jazzcash: 'JazzCash', easypaisa: 'EasyPaisa', usdt: 'USDT' }[selectedMethod];
+      waMessage = encodeURIComponent(
+        `💰 *Withdrawal Request*\n\n` +
+        `👤 Username: ${u.username || 'Guest'}\n` +
+        `💳 Method: ${methodLabel}\n` +
+        `🪙 Coins Requested: ${coins.toLocaleString()}\n` +
+        `💵 PKR Value: ₨${pkr.toFixed(2)}\n` +
+        `📱 Wallet Address / Number: ${account}\n` +
+        `💼 Remaining Balance: ${remaining.toLocaleString()} coins (₨${(remaining/COINS_PER_PKR).toFixed(2)})\n\n` +
+        `⏰ Submitted: ${new Date().toLocaleString('en-PK')}`
+      );
+      document.getElementById('successDetail').innerHTML = `
+        <strong>Username:</strong> ${u.username || 'Guest'}<br>
+        <strong>Method:</strong> ${methodLabel}<br>
+        <strong>Coins:</strong> ${coins.toLocaleString()} 🪙<br>
+        <strong>PKR Value:</strong> ₨${pkr.toFixed(2)}<br>
+        <strong>Account:</strong> ${account}<br>
+        <strong>Remaining Balance:</strong> ${remaining.toLocaleString()} coins
+      `;
+      document.getElementById('successPopup').classList.remove('hidden');
+      updateDisplay();
+      document.getElementById('coinsInput').value = '';
+      document.getElementById('accountNum').value = '';
+      selectedMethod = '';
+      document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('selected'));
+      document.getElementById('previewPKR').textContent = '₨0.00';
+      btn.disabled = false; btn.textContent = '💸 Submit Withdrawal Request';
+    }, 1200);
+  }
+  function goWhatsApp() {
+    closePopup('successPopup');
+    window.open('https://wa.me/923367027845?text=' + waMessage, '_blank');
+  }
+  function closePopup(id) { document.getElementById(id).classList.add('hidden'); }
+  // INIT
+  document.addEventListener('DOMContentLoaded', () => {
+    const user = localStorage.getItem('bcf_user');
+    if (!user) { window.location.href = 'login.html'; return; }
+    updateDisplay();
+  });
+</script>
+</body>
+</html>

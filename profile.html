@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile – Bird Cash Fly</title>
+  <meta name="description" content="View your Bird Cash Fly profile, stats, and account settings." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --neon: #00f5ff; --neon2: #b44fff; --neon3: #ffcc00;
+      --bg: #0a0a14; --glass: rgba(255,255,255,0.04); --glass-border: rgba(0,245,255,0.15);
+      --text: #e8eaf6; --muted: #8892a4; --error: #ff4d6d; --success: #00f5a0;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    nav { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: rgba(10,10,20,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--glass-border); }
+    .nav-logo { font-size: 1.15rem; font-weight: 800; color: var(--neon); text-shadow: 0 0 10px var(--neon); text-decoration: none; }
+    .nav-links { display: flex; gap: 6px; }
+    .nav-links a { color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; transition: all 0.2s; }
+    .nav-links a:hover { background: var(--glass); color: var(--neon); border: 1px solid var(--glass-border); }
+    main { max-width: 680px; margin: 0 auto; padding: 28px 16px 80px; }
+    /* PROFILE HERO */
+    .profile-hero {
+      background: linear-gradient(135deg, rgba(0,245,255,0.07), rgba(180,79,255,0.07));
+      border: 1px solid var(--glass-border); border-radius: 24px; padding: 36px 28px;
+      display: flex; align-items: center; gap: 24px; margin-bottom: 20px;
+      animation: slideUp 0.4s ease; position: relative; overflow: hidden;
+    }
+    .profile-hero::before {
+      content: ''; position: absolute; top: -40px; right: -40px; width: 160px; height: 160px;
+      border-radius: 50%; background: radial-gradient(circle, rgba(0,245,255,0.08), transparent);
+      pointer-events: none;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .avatar {
+      width: 84px; height: 84px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon), var(--neon2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.6rem; border: 3px solid rgba(0,245,255,0.4);
+      box-shadow: 0 0 24px rgba(0,245,255,0.3);
+    }
+    .online-dot {
+      position: absolute; bottom: 4px; right: 4px;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--success); border: 2px solid var(--bg);
+      box-shadow: 0 0 8px var(--success);
+    }
+    .profile-info { flex: 1; min-width: 0; }
+    .profile-username { font-size: 1.4rem; font-weight: 900; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-email { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); border-radius: 6px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+    .badge.neon { border-color: rgba(0,245,255,0.3); color: var(--neon); }
+    .badge.gold { border-color: rgba(255,204,0,0.3); color: var(--neon3); }
+    /* STATS GRID */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-card {
+      background: var(--glass); border: 1px solid var(--glass-border);
+      border-radius: 18px; padding: 20px 16px; transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .stat-card:hover { border-color: rgba(0,245,255,0.3); transform: translateY(-2px); }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; opacity: 0; transition: opacity 0.3s; }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-card.coins-card::before { background: linear-gradient(90deg, transparent, var(--neon3), transparent); }
+    .stat-card.score-card::before { background: linear-gradient(90deg, transparent, var(--neon), transparent); }
+    .stat-card.games-card::before { background: linear-gradient(90deg, transparent, var(--neon2), transparent); }
+    .stat-card.date-card::before { background: linear-gradient(90deg, transparent, var(--success), transparent); }
+    .sc-icon { font-size: 1.4rem; margin-bottom: 8px; }
+    .sc-val { font-size: 1.5rem; font-weight: 900; line-height: 1; margin-bottom: 4px; }
+    .sc-val.neon { color: var(--neon); text-shadow: 0 0 12px rgba(0,245,255,0.5); }
+    .sc-val.gold { color: var(--neon3); text-shadow: 0 0 12px rgba(255,204,0,0.5); }
+    .sc-val.purple { color: var(--neon2); text-shadow: 0 0 12px rgba(180,79,255,0.5); }
+    .sc-val.green { color: var(--success); }
+    .sc-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    /* PROGRESS */
+    .progress-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 18px; padding: 22px 20px; margin-bottom: 20px; }
+    .progress-title { font-size: 0.88rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+    .progress-item { margin-bottom: 14px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .progress-bar-wrap { height: 6px; background: rgba(255,255,255,0.06); border-radius: 6px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 6px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+    .pb-neon { background: linear-gradient(90deg, var(--neon), var(--neon2)); box-shadow: 0 0 8px rgba(0,245,255,0.5); }
+    .pb-gold { background: linear-gradient(90deg, var(--neon3), #ff8c00); box-shadow: 0 0 8px rgba(255,204,0,0.5); }
+    /* SETTINGS */
+    .settings-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 18px; overflow: hidden; margin-bottom: 20px; }
+    .settings-title { font-size: 0.88rem; font-weight: 700; color: var(--muted); padding: 16px 20px 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .setting-row {
+      display: flex; align-items: center; gap: 14px; padding: 14px 20px;
+      border-top: 1px solid rgba(255,255,255,0.04); transition: background 0.2s; cursor: pointer;
+    }
+    .setting-row:hover { background: rgba(255,255,255,0.03); }
+    .setting-icon { font-size: 1.2rem; width: 32px; text-align: center; }
+    .setting-info { flex: 1; }
+    .setting-name { font-size: 0.9rem; font-weight: 600; }
+    .setting-desc { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .setting-arrow { color: var(--muted); font-size: 0.9rem; }
+    /* DANGER ZONE */
+    .danger-zone { background: rgba(255,77,109,0.05); border: 1px solid rgba(255,77,109,0.2); border-radius: 18px; padding: 20px; margin-bottom: 20px; }
+    .dz-title { font-size: 0.82rem; font-weight: 700; color: rgba(255,77,109,0.8); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .btn-logout { width: 100%; padding: 13px; background: transparent; border: 1.5px solid rgba(255,77,109,0.4); color: var(--error); font-weight: 700; font-size: 0.9rem; border-radius: 12px; cursor: pointer; transition: all 0.25s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-logout:hover { background: rgba(255,77,109,0.1); border-color: var(--error); }
+    /* PLAY CTA */
+    .play-cta { background: linear-gradient(135deg, rgba(0,245,255,0.08), rgba(180,79,255,0.08)); border: 1px solid var(--glass-border); border-radius: 20px; padding: 28px 24px; text-align: center; }
+    .cta-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
+    .cta-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .btn-cta { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #0a0a14; font-weight: 800; padding: 13px 32px; border-radius: 14px; text-decoration: none; font-size: 0.95rem; transition: all 0.25s; box-shadow: 0 0 20px rgba(0,245,255,0.4); }
+    .btn-cta:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(0,245,255,0.6); }
+    /* POPUP */
+    .popup-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,0.8); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .popup-overlay.hidden { display: none; }
+    .popup-card { background: rgba(15,15,26,0.98); border: 1px solid rgba(255,77,109,0.3); border-radius: 24px; padding: 36px 28px; max-width: 340px; width: 100%; text-align: center; animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+    @keyframes popIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-title { font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; color: var(--error); }
+    .popup-msg { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; line-height: 1.5; }
+    .popup-btns { display: flex; gap: 10px; }
+    .btn-danger { flex: 1; padding: 12px; background: var(--error); color: #fff; font-weight: 700; border: none; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+    .btn-danger:hover { background: #ff2040; }
+    .btn-cancel { flex: 1; padding: 12px; background: var(--glass); border: 1.5px solid var(--glass-border); color: var(--text); font-weight: 600; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+    .btn-cancel:hover { border-color: var(--neon); color: var(--neon); }
+    /* GUEST MODE */
+    .guest-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 24px; padding: 50px 28px; text-align: center; margin-top: 40px; }
+    .guest-icon { font-size: 4rem; margin-bottom: 16px; opacity: 0.6; }
+    .guest-title { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
+    .guest-sub { color: var(--muted); margin-bottom: 28px; font-size: 0.9rem; }
+    .btn-signup { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #0a0a14; font-weight: 800; padding: 13px 30px; border-radius: 14px; text-decoration: none; font-size: 0.95rem; box-shadow: 0 0 20px rgba(0,245,255,0.4); transition: all 0.25s; }
+    .btn-signup:hover { transform: scale(1.03); }
+    @media (max-width: 480px) { .profile-hero { flex-direction: column; text-align: center; } .profile-hero::before { display: none; } .profile-badges { justify-content: center; } }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">🐦 Bird Cash Fly</a>
+  <div class="nav-links">
+    <a href="game.html">🎮 Play</a>
+    <a href="wallet.html">💰 Wallet</a>
+    <a href="profile.html" style="background:rgba(255,255,255,0.04);color:var(--neon);border:1px solid var(--glass-border)">👤 Profile</a>
+  </div>
+</nav>
+
+<main id="mainContent">
+  <!-- Content injected by JS -->
+</main>
+
+<!-- LOGOUT CONFIRM POPUP -->
+<div class="popup-overlay hidden" id="logoutPopup">
+  <div class="popup-card">
+    <div style="font-size:2.8rem;margin-bottom:12px;">🚪</div>
+    <div class="popup-title">Logout?</div>
+    <div class="popup-msg">Are you sure you want to logout? Your game progress and coins are safely saved.</div>
+    <div class="popup-btns">
+      <button class="btn-cancel" onclick="document.getElementById('logoutPopup').classList.add('hidden')">Cancel</button>
+      <button class="btn-danger" onclick="confirmLogout()">Logout</button>
+    </div>
+  </div>
+</div>
+
+<a href="https://wa.me/923367027845" target="_blank" style="position:fixed;bottom:24px;right:24px;z-index:999;background:#25d366;border-radius:50%;width:54px;height:54px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 18px rgba(37,211,102,0.5);font-size:1.5rem;animation:waPulse 2.5s infinite;">💬</a>
+<style>@keyframes waPulse{0%,100%{box-shadow:0 4px 18px rgba(37,211,102,0.5)}50%{box-shadow:0 4px 28px rgba(37,211,102,0.8),0 0 0 7px rgba(37,211,102,0.15)}}</style>
+
+<script>
+  const COINS_PER_PKR = 10;
+  function getUser() {
+    const u = localStorage.getItem('bcf_user');
+    return u ? JSON.parse(u) : null;
+  }
+  function formatDate(iso) {
+    if (!iso) return 'Unknown';
+    return new Date(iso).toLocaleDateString('en-PK', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+  function renderGuest() {
+    document.getElementById('mainContent').innerHTML = `
+      <div class="guest-card">
+        <div class="guest-icon">🐦</div>
+        <div class="guest-title">You're not logged in</div>
+        <div class="guest-sub">Create a free account to save your progress,<br>earn coins, and unlock rewards.</div>
+        <a href="signup.html" class="btn-signup">🚀 Sign Up Free</a>
+        <div style="margin-top:16px;"><a href="login.html" style="color:var(--neon);font-size:0.88rem;text-decoration:none;">Already have account? Login →</a></div>
+      </div>`;
+  }
+  function renderProfile(u) {
+    const coins = u.coins || 0;
+    const highscore = u.highscore || 0;
+    const totalgames = u.totalgames || 0;
+    const pkr = (coins / COINS_PER_PKR).toFixed(2);
+    const joined = formatDate(u.joined);
+    // Rank badge
+    let rankBadge = '🐣 Beginner';
+    if (highscore >= 500) rankBadge = '💎 Diamond';
+    else if (highscore >= 200) rankBadge = '🏆 Champion';
+    else if (highscore >= 100) rankBadge = '⭐ Pro';
+    else if (highscore >= 50) rankBadge = '🔥 Expert';
+    else if (highscore >= 10) rankBadge = '🎯 Skilled';
+    // Progress to next milestone
+    const next50 = Math.min(100, (highscore / 50) * 100);
+    const next500 = Math.min(100, (highscore / 500) * 100);
+    document.getElementById('mainContent').innerHTML = `
+      <!-- HERO -->
+      <div class="profile-hero">
+        <div class="avatar-wrap">
+          <div class="avatar">🐦</div>
+          <div class="online-dot"></div>
+        </div>
+        <div class="profile-info">
+          <div class="profile-username">${escHtml(u.username)}</div>
+          <div class="profile-email">${escHtml(u.email || '')}</div>
+          <div class="profile-badges">
+            <span class="badge neon">🎮 Player</span>
+            <span class="badge gold">${rankBadge}</span>
+            <span class="badge">📅 ${joined}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS GRID -->
+      <div class="stats-grid">
+        <div class="stat-card coins-card">
+          <div class="sc-icon">🪙</div>
+          <div class="sc-val gold">${coins.toLocaleString()}</div>
+          <div class="sc-label">Total Coins</div>
+        </div>
+        <div class="stat-card score-card">
+          <div class="sc-icon">🏆</div>
+          <div class="sc-val neon">${highscore.toLocaleString()}</div>
+          <div class="sc-label">High Score</div>
+        </div>
+        <div class="stat-card games-card">
+          <div class="sc-icon">🎮</div>
+          <div class="sc-val purple">${totalgames.toLocaleString()}</div>
+          <div class="sc-label">Total Games</div>
+        </div>
+        <div class="stat-card date-card">
+          <div class="sc-icon">💵</div>
+          <div class="sc-val green">₨${pkr}</div>
+          <div class="sc-label">PKR Balance</div>
+        </div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="progress-card">
+        <div class="progress-title">
+          <span>🎯 Reward Progress</span>
+          <span style="font-size:0.75rem;color:var(--muted);">Score milestones</span>
+        </div>
+        <div class="progress-item">
+          <div class="progress-label"><span>🎁 Bronze Reward (Score 50)</span><span style="color:var(--neon3)">${Math.min(highscore,50)}/50</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-gold" id="pb1" style="width:0%"></div></div>
+        </div>
+        <div class="progress-item" style="margin-bottom:0;">
+          <div class="progress-label"><span>💎 Diamond Reward (Score 500)</span><span style="color:var(--neon2)">${Math.min(highscore,500)}/500</span></div>
+          <div class="progress-bar-wrap"><div class="progress-bar pb-neon" id="pb2" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="settings-card">
+        <div class="settings-title">Account Settings</div>
+        <div class="setting-row" onclick="window.location.href='game.html'">
+          <div class="setting-icon">🎮</div>
+          <div class="setting-info">
+            <div class="setting-name">Play Game</div>
+            <div class="setting-desc">Start a new game session</div>
+          </div>
+          <div class="setting-arrow">›</div>
+        </div>
+        <div class="setting-row" onclick="window.location.href='wallet.html'">
+          <div class="setting-icon">💰</div>
+          <div class="setting-info">
+            <div class="setting-name">My Wallet</div>
+            <div class="setting-desc">View balance & withdraw</div>
+          </div>
+          <div class="setting-arrow">›</div>
+        </div>
+        <div class="setting-row" onclick="window.open('https://wa.me/923367027845','_blank')">
+          <div class="setting-icon">💬</div>
+          <div class="setting-info">
+            <div class="setting-name">WhatsApp Support</div>
+            <div class="setting-desc">Get help from our team</div>
+          </div>
+          <div class="setting-arrow">›</div>
+        </div>
+        <div class="setting-row" onclick="shareProfile()">
+          <div class="setting-icon">📤</div>
+          <div class="setting-info">
+            <div class="setting-name">Share Profile</div>
+            <div class="setting-desc">Invite friends and earn bonus</div>
+          </div>
+          <div class="setting-arrow">›</div>
+        </div>
+      </div>
+
+      <!-- DANGER ZONE -->
+      <div class="danger-zone">
+        <div class="dz-title">⚠ Account Actions</div>
+        <button class="btn-logout" onclick="document.getElementById('logoutPopup').classList.remove('hidden')">
+          🚪 Logout from Account
+        </button>
+      </div>
+
+      <!-- PLAY CTA -->
+      <div class="play-cta">
+        <div class="cta-title">Ready to earn more? 🚀</div>
+        <div class="cta-sub">Keep playing to unlock diamond rewards and grow your coin balance.</div>
+        <a href="game.html" class="btn-cta">🎮 Play Now</a>
+      </div>`;
+    // Animate progress bars
+    setTimeout(() => {
+      const el1 = document.getElementById('pb1');
+      const el2 = document.getElementById('pb2');
+      if (el1) el1.style.width = next50 + '%';
+      if (el2) el2.style.width = next500 + '%';
+    }, 100);
+  }
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function shareProfile() {
+    const u = getUser();
+    const text = `I'm playing Bird Cash Fly and earned ${(u.coins||0).toLocaleString()} coins! Join me and earn real rewards 🐦💰`;
+    if (navigator.share) {
+      navigator.share({ title: 'Bird Cash Fly', text, url: window.location.origin + '/index.html' });
+    } else {
+      navigator.clipboard?.writeText(text + ' - Bird Cash Fly').then(() => alert('Copied to clipboard!'));
+    }
+  }
+  function confirmLogout() {
+    localStorage.removeItem('bcf_user');
+    localStorage.removeItem('bcf_current');
+    document.getElementById('logoutPopup').classList.add('hidden');
+    window.location.href = 'index.html';
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const u = getUser();
+    if (!u) { renderGuest(); }
+    else { renderProfile(u); }
+  });
+</script>
+</body>
+</html>

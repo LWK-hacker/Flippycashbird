@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Play – Bird Cash Fly</title>
+  <meta name="description" content="Play Bird Cash Fly and earn real coins. Flappy bird style game with real rewards." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦</text></svg>" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --neon: #00f5ff; --neon2: #b44fff; --neon3: #ffcc00;
+      --bg: #0a0a14; --glass: rgba(255,255,255,0.05); --glass-border: rgba(0,245,255,0.18);
+      --text: #e8eaf6; --muted: #8892a4;
+    }
+    html, body { height: 100%; overflow: hidden; background: var(--bg); }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text); display: flex; flex-direction: column; }
+    /* NAVBAR */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px; background: rgba(10,10,20,0.9); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border); flex-shrink: 0; z-index: 50;
+    }
+    .nav-logo { font-size: 1.1rem; font-weight: 800; color: var(--neon); text-shadow: 0 0 10px var(--neon); text-decoration: none; }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .nav-stat {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+      border-radius: 10px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700;
+    }
+    .nav-stat span { color: var(--neon); text-shadow: 0 0 8px var(--neon); }
+    /* GAME AREA */
+    .game-wrap {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    canvas {
+      display: block; max-width: 100%; max-height: 100%;
+      image-rendering: pixelated;
+      cursor: pointer;
+    }
+    /* HUD */
+    .hud {
+      position: absolute; top: 10px; left: 0; right: 0;
+      display: flex; justify-content: center; gap: 16px; pointer-events: none; z-index: 10;
+    }
+    .hud-item {
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border); border-radius: 12px;
+      padding: 8px 16px; display: flex; align-items: center; gap: 8px;
+      font-size: 0.9rem; font-weight: 800;
+    }
+    .hud-score { color: #fff; font-size: 1rem; }
+    .hud-coins { color: var(--neon3); text-shadow: 0 0 8px var(--neon3); }
+    /* OVERLAYS */
+    .overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 20;
+      flex-direction: column; text-align: center; padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    /* START SCREEN */
+    .start-card {
+      background: rgba(15,15,26,0.96); border: 1px solid var(--glass-border);
+      border-radius: 28px; padding: 40px 32px; max-width: 380px; width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 60px rgba(0,245,255,0.05);
+    }
+    .start-bird { font-size: 4rem; animation: birdFloat 2s ease-in-out infinite; margin-bottom: 12px; }
+    @keyframes birdFloat { 0%,100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-14px) rotate(5deg); } }
+    .start-title { font-size: 1.8rem; font-weight: 900; background: linear-gradient(135deg, var(--neon), var(--neon2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 8px; }
+    .start-sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; line-height: 1.5; }
+    .start-hints { display: flex; gap: 8px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+    .hint-chip { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px 12px; font-size: 0.78rem; color: var(--muted); }
+    .btn-play {
+      display: block; width: 100%; padding: 16px;
+      background: linear-gradient(135deg, var(--neon), var(--neon2));
+      color: #0a0a14; font-weight: 900; font-size: 1.1rem; border: none;
+      border-radius: 16px; cursor: pointer; transition: all 0.25s;
+      box-shadow: 0 0 28px rgba(0,245,255,0.5); letter-spacing: 0.5px;
+      animation: btnPulse 2s ease-in-out infinite;
+    }
+    @keyframes btnPulse { 0%,100% { box-shadow: 0 0 28px rgba(0,245,255,0.5); } 50% { box-shadow: 0 0 40px rgba(0,245,255,0.8); } }
+    .btn-play:hover { transform: scale(1.03); }
+    /* GAME OVER */
+    .gameover-card {
+      background: rgba(15,15,26,0.97); border: 1px solid rgba(255,77,109,0.3);
+      border-radius: 28px; padding: 36px 28px; max-width: 380px; width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7), 0 0 40px rgba(255,77,109,0.1);
+      animation: shakeIn 0.5s ease;
+    }
+    @keyframes shakeIn {
+      0% { transform: scale(0.5) rotate(-5deg); opacity: 0; }
+      60% { transform: scale(1.05) rotate(2deg); }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    .go-icon { font-size: 3.5rem; margin-bottom: 12px; }
+    .go-title { font-size: 1.7rem; font-weight: 900; color: #ff4d6d; text-shadow: 0 0 20px rgba(255,77,109,0.6); margin-bottom: 6px; }
+    .go-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 24px; }
+    .go-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+    .go-stat { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 14px; padding: 14px 12px; }
+    .go-stat-val { font-size: 1.4rem; font-weight: 900; color: var(--neon); text-shadow: 0 0 10px var(--neon); }
+    .go-stat-val.coins-val { color: var(--neon3); text-shadow: 0 0 10px var(--neon3); }
+    .go-stat-label { font-size: 0.73rem; color: var(--muted); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .go-btns { display: flex; gap: 10px; }
+    .btn-restart { flex: 1; padding: 13px; background: linear-gradient(135deg, var(--neon), var(--neon2)); color: #0a0a14; font-weight: 800; font-size: 0.95rem; border: none; border-radius: 14px; cursor: pointer; transition: all 0.25s; box-shadow: 0 0 20px rgba(0,245,255,0.4); }
+    .btn-restart:hover { transform: scale(1.03); }
+    .btn-wallet { flex: 1; padding: 13px; background: var(--glass); border: 1.5px solid var(--neon3); color: var(--neon3); font-weight: 700; font-size: 0.9rem; border-radius: 14px; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; transition: all 0.25s; }
+    .btn-wallet:hover { background: rgba(255,204,0,0.1); }
+    /* REWARD POPUP */
+    .reward-overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 30;
+    }
+    .reward-overlay.hidden { display: none; }
+    .reward-card {
+      background: rgba(15,15,26,0.98); border-radius: 28px; padding: 40px 32px;
+      text-align: center; max-width: 340px; width: calc(100% - 40px);
+      animation: rewardPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .reward-card.gold { border: 2px solid var(--neon3); box-shadow: 0 0 40px rgba(255,204,0,0.3); }
+    .reward-card.diamond { border: 2px solid var(--neon2); box-shadow: 0 0 40px rgba(180,79,255,0.4); }
+    @keyframes rewardPop { from { transform: scale(0.4) rotate(-10deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+    .reward-emoji { font-size: 4rem; margin-bottom: 12px; animation: spin360 0.8s ease 0.1s both; }
+    @keyframes spin360 { from { transform: rotate(0) scale(0); } to { transform: rotate(360deg) scale(1); } }
+    .reward-title { font-size: 1.3rem; font-weight: 900; margin-bottom: 8px; }
+    .reward-title.gold { color: var(--neon3); text-shadow: 0 0 16px var(--neon3); }
+    .reward-title.diamond { color: var(--neon2); text-shadow: 0 0 16px var(--neon2); }
+    .reward-desc { color: var(--muted); font-size: 0.88rem; margin-bottom: 8px; }
+    .reward-coins { font-size: 2rem; font-weight: 900; color: var(--neon3); text-shadow: 0 0 20px var(--neon3); margin: 12px 0; }
+    .btn-claim { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--neon3), #ff8c00); color: #0a0a14; font-weight: 900; font-size: 0.95rem; border: none; border-radius: 14px; cursor: pointer; margin-top: 8px; transition: all 0.25s; }
+    .btn-claim:hover { transform: scale(1.03); }
+    /* AD POPUP */
+    .ad-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); z-index: 35; }
+    .ad-overlay.hidden { display: none; }
+    .ad-card { background: rgba(15,15,26,0.98); border: 1px solid rgba(180,79,255,0.4); border-radius: 24px; padding: 32px 28px; max-width: 320px; width: calc(100% - 40px); text-align: center; }
+    .ad-title { font-size: 1.2rem; font-weight: 800; color: var(--neon2); margin-bottom: 8px; }
+    .ad-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .ad-timer { font-size: 2.5rem; font-weight: 900; color: var(--neon); text-shadow: 0 0 16px var(--neon); margin: 16px 0; }
+    .ad-bar-wrap { background: rgba(255,255,255,0.08); border-radius: 8px; height: 8px; margin-bottom: 20px; overflow: hidden; }
+    .ad-bar { height: 100%; background: linear-gradient(90deg, var(--neon2), var(--neon)); border-radius: 8px; width: 0; transition: width 1s linear; }
+    .btn-ad-claim { width: 100%; padding: 13px; background: linear-gradient(135deg, var(--neon2), var(--neon)); color: #0a0a14; font-weight: 800; border: none; border-radius: 12px; cursor: pointer; font-size: 0.95rem; transition: all 0.25s; }
+    .btn-ad-claim:hover { transform: scale(1.03); }
+    /* BOTTOM BAR */
+    .bottom-bar {
+      display: flex; gap: 8px; padding: 10px 14px;
+      background: rgba(10,10,20,0.9); border-top: 1px solid var(--glass-border);
+      flex-shrink: 0; justify-content: center; z-index: 50; flex-wrap: wrap;
+    }
+    .btn-bar {
+      flex: 1; min-width: 80px; max-width: 140px;
+      padding: 10px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: 700;
+      border: 1.5px solid var(--glass-border); background: var(--glass);
+      color: var(--text); cursor: pointer; text-decoration: none;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      transition: all 0.2s;
+    }
+    .btn-bar:hover { border-color: var(--neon); color: var(--neon); background: rgba(0,245,255,0.06); }
+    .btn-bar.ad-btn { border-color: rgba(180,79,255,0.4); color: var(--neon2); }
+    .btn-bar.ad-btn:hover { background: rgba(180,79,255,0.1); }
+    /* COIN FLOAT ANIMATION */
+    .coin-float {
+      position: absolute; font-size: 1.2rem; font-weight: 900; color: var(--neon3);
+      text-shadow: 0 0 10px var(--neon3); pointer-events: none;
+      animation: coinRise 1.2s ease forwards; z-index: 15;
+    }
+    @keyframes coinRise { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-60px) scale(1.4); } }
+    /* SCORE ANIMATE */
+    .score-pop { animation: scorePop 0.2s ease; }
+    @keyframes scorePop { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+  </style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo">🐦 Bird Cash Fly</a>
+  <div class="nav-right">
+    <div class="nav-stat">🏆 <span id="navScore">0</span></div>
+    <div class="nav-stat">🪙 <span id="navCoins">0</span></div>
+  </div>
+</nav>
+
+<div class="game-wrap" id="gameWrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- START SCREEN -->
+  <div class="overlay" id="startOverlay">
+    <div class="start-card">
+      <div class="start-bird">🐦</div>
+      <div class="start-title">Bird Cash Fly</div>
+      <div class="start-sub">Tap, click, or press Space to flap.<br>Earn coins by surviving obstacles!</div>
+      <div class="start-hints">
+        <div class="hint-chip">📱 Tap screen</div>
+        <div class="hint-chip">🖱️ Click</div>
+        <div class="hint-chip">⌨️ Space / ↑</div>
+      </div>
+      <button class="btn-play" onclick="startGame()">🎮 Play & Earn Now</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="overlay hidden" id="gameOverOverlay">
+    <div class="gameover-card">
+      <div class="go-icon">💥</div>
+      <div class="go-title">Game Over!</div>
+      <div class="go-sub">You crashed. Keep flying to earn more!</div>
+      <div class="go-stats">
+        <div class="go-stat">
+          <div class="go-stat-val" id="goScore">0</div>
+          <div class="go-stat-label">Score</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-val" id="goHigh">0</div>
+          <div class="go-stat-label">Best Score</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-val coins-val" id="goCoinsEarned">0</div>
+          <div class="go-stat-label">Coins Earned</div>
+        </div>
+        <div class="go-stat">
+          <div class="go-stat-val coins-val" id="goTotalCoins">0</div>
+          <div class="go-stat-label">Total Coins</div>
+        </div>
+      </div>
+      <div class="go-btns">
+        <button class="btn-restart" onclick="restartGame()">🔄 Play Again</button>
+        <a href="wallet.html" class="btn-wallet">💰 Wallet</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- REWARD POPUP -->
+  <div class="reward-overlay hidden" id="rewardOverlay">
+    <div class="reward-card" id="rewardCard">
+      <div class="reward-emoji" id="rewardEmoji">🎁</div>
+      <div class="reward-title" id="rewardTitle">Reward Unlocked!</div>
+      <div class="reward-desc" id="rewardDesc"></div>
+      <div class="reward-coins" id="rewardCoins">+100 🪙</div>
+      <button class="btn-claim" onclick="claimReward()">✅ Claim Reward!</button>
+    </div>
+  </div>
+
+  <!-- AD POPUP -->
+  <div class="ad-overlay hidden" id="adOverlay">
+    <div class="ad-card">
+      <div style="font-size:2.5rem;margin-bottom:8px;">📺</div>
+      <div class="ad-title">Watch & Earn</div>
+      <div class="ad-sub">Watch this short ad to earn <strong style="color:var(--neon3);">+50 Coins!</strong></div>
+      <div class="ad-timer" id="adTimer">5</div>
+      <div class="ad-bar-wrap"><div class="ad-bar" id="adBar"></div></div>
+      <button class="btn-ad-claim" id="adClaimBtn" onclick="claimAd()" disabled>⏳ Please wait...</button>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <a href="profile.html" class="btn-bar">👤 Profile</a>
+  <a href="wallet.html" class="btn-bar">💰 Wallet</a>
+  <button class="btn-bar ad-btn" onclick="watchAd()">📺 Watch Ad +50🪙</button>
+  <a href="index.html" class="btn-bar">🏠 Home</a>
+</div>
+
+<script>
+// ─── STATE ─────────────────────────────────────────
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = () => canvas.width, H = () => canvas.height;
+
+let bird, pipes, frame, score, speed, gameRunning, gameStarted;
+let coinsEarned, rewardClaimed50, rewardClaimed500;
+let animFrameId;
+
+// ─── USER DATA ─────────────────────────────────────
+function getUser() {
+  const u = localStorage.getItem('bcf_user');
+  return u ? JSON.parse(u) : { username: 'Guest', coins: 0, highscore: 0, totalgames: 0, transactions: [] };
+}
+function saveUser(u) {
+  localStorage.setItem('bcf_user', JSON.stringify(u));
+  const users = JSON.parse(localStorage.getItem('bcf_users') || '[]');
+  const idx = users.findIndex(x => x.username === u.username);
+  if (idx >= 0) users[idx] = u;
+  else users.push(u);
+  localStorage.setItem('bcf_users', JSON.stringify(users));
+}
+function addCoins(amount, reason) {
+  const u = getUser();
+  u.coins = (u.coins || 0) + amount;
+  if (!u.transactions) u.transactions = [];
+  u.transactions.unshift({ type: 'credit', amount, reason, date: new Date().toISOString(), balance: u.coins });
+  if (u.transactions.length > 50) u.transactions.length = 50;
+  saveUser(u);
+  updateNavCoins();
+}
+function updateNavCoins() {
+  const u = getUser();
+  document.getElementById('navCoins').textContent = (u.coins || 0).toLocaleString();
+}
+
+// ─── RESIZE ────────────────────────────────────────
+function resize() {
+  const wrap = document.getElementById('gameWrap');
+  const maxW = Math.min(wrap.clientWidth, 480);
+  const maxH = wrap.clientHeight;
+  const aspect = 9 / 16;
+  let cw = maxW, ch = maxW / aspect;
+  if (ch > maxH) { ch = maxH; cw = ch * aspect; }
+  canvas.width = Math.floor(cw);
+  canvas.height = Math.floor(ch);
+}
+window.addEventListener('resize', () => { resize(); if (!gameRunning && gameStarted) drawBackground(); });
+resize();
+
+// ─── CONSTANTS ─────────────────────────────────────
+const BIRD_SIZE = () => Math.max(24, W() * 0.07);
+const PIPE_W = () => Math.max(50, W() * 0.13);
+const GAP = () => Math.max(140, H() * 0.27);
+const GRAVITY = () => 0.022 * H() / 9;
+const FLAP_FORCE = () => -0.38 * H() / 9;
+
+// ─── INIT ──────────────────────────────────────────
+function initGame() {
+  bird = {
+    x: W() * 0.2, y: H() / 2,
+    vy: 0, angle: 0,
+    alive: true, flashTimer: 0, deathTimer: 0
+  };
+  pipes = [];
+  frame = 0;
+  score = 0;
+  speed = W() * 0.008;
+  gameRunning = false;
+  coinsEarned = 0;
+  rewardClaimed50 = false;
+  rewardClaimed500 = false;
+  updateScoreDisplay();
+  updateNavCoins();
+}
+
+// ─── START / RESTART ───────────────────────────────
+function startGame() {
+  document.getElementById('startOverlay').classList.add('hidden');
+  gameStarted = true;
+  gameRunning = true;
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  loop();
+}
+function restartGame() {
+  document.getElementById('gameOverOverlay').classList.add('hidden');
+  initGame();
+  gameRunning = true;
+  gameStarted = true;
+  loop();
+}
+
+// ─── INPUT ─────────────────────────────────────────
+function flap() {
+  if (!gameStarted) { startGame(); return; }
+  if (!gameRunning || !bird.alive) return;
+  bird.vy = FLAP_FORCE();
+  bird.angle = -30;
+}
+document.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flap(); } });
+canvas.addEventListener('click', flap);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, { passive: false });
+
+// ─── PIPE GENERATION ───────────────────────────────
+function spawnPipe() {
+  const minY = H() * 0.15, maxY = H() * 0.75;
+  const topH = minY + Math.random() * (maxY - minY - GAP());
+  pipes.push({ x: W(), topH, scored: false });
+}
+
+// ─── DRAW ──────────────────────────────────────────
+function drawBackground() {
+  // Sky gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H());
+  grad.addColorStop(0, '#020208');
+  grad.addColorStop(0.4, '#050510');
+  grad.addColorStop(1, '#0a0018');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W(), H());
+  // Stars
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  // Deterministic stars using seeded positions
+  for (let i = 0; i < 60; i++) {
+    const x = (Math.sin(i * 137.5) * 0.5 + 0.5) * W();
+    const y = (Math.cos(i * 97.3) * 0.5 + 0.5) * H();
+    const r = ((i * 7) % 3) === 0 ? 1.5 : 0.8;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // Subtle horizon glow
+  const hGrad = ctx.createRadialGradient(W()/2, H()*0.6, 0, W()/2, H()*0.6, W()*0.8);
+  hGrad.addColorStop(0, 'rgba(0,60,120,0.15)');
+  hGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(0, 0, W(), H());
+}
+function drawPipe(pipe) {
+  const pw = PIPE_W(), gapH = GAP(), x = pipe.x;
+  const topH = pipe.topH, botY = topH + gapH;
+  // Pipe body gradient
+  function drawPipeRect(px, py, pw, ph) {
+    const grad = ctx.createLinearGradient(px, 0, px + pw, 0);
+    grad.addColorStop(0, '#003333');
+    grad.addColorStop(0.3, '#004d4d');
+    grad.addColorStop(0.5, '#006666');
+    grad.addColorStop(0.7, '#004d4d');
+    grad.addColorStop(1, '#002222');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const r = 6;
+    ctx.roundRect(px, py, pw, ph, r);
+    ctx.fill();
+    // Neon border
+    ctx.strokeStyle = 'rgba(0,245,255,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Neon glow
+    ctx.shadowColor = '#00f5ff';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(0,245,255,0.4)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Highlight stripe
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(px + pw * 0.15, py + 2, pw * 0.12, ph - 4);
+  }
+  // Cap
+  function drawCap(px, py, pw, capH, flip) {
+    const capW = pw + 10, capX = px - 5;
+    const grad = ctx.createLinearGradient(capX, 0, capX + capW, 0);
+    grad.addColorStop(0, '#004040');
+    grad.addColorStop(0.5, '#007070');
+    grad.addColorStop(1, '#003030');
+    ctx.fillStyle = grad;
+    ctx.shadowColor = '#00f5ff';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    if (!flip) ctx.roundRect(capX, py - capH, capW, capH, [0,0,8,8]);
+    else ctx.roundRect(capX, py, capW, capH, [8,8,0,0]);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,245,255,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  drawPipeRect(x, 0, pw, topH);
+  drawCap(x, topH, pw, 20, false);
+  drawPipeRect(x, botY, pw, H() - botY);
+  drawCap(x, botY, pw, 20, true);
+}
+function drawBird() {
+  const bs = BIRD_SIZE();
+  const bx = bird.x, by = bird.y;
+  ctx.save();
+  ctx.translate(bx, by);
+  // Death flash
+  if (!bird.alive) {
+    ctx.globalAlpha = Math.max(0, 1 - bird.deathTimer / 40);
+  }
+  ctx.rotate(Math.min(90, Math.max(-30, bird.angle)) * Math.PI / 180);
+  // Shadow
+  ctx.shadowColor = '#00f5ff';
+  ctx.shadowBlur = 18;
+  // Body
+  ctx.font = `${bs}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🐦', 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+function drawFloor() {
+  ctx.fillStyle = 'rgba(0,245,255,0.08)';
+  ctx.fillRect(0, H() - 3, W(), 3);
+  ctx.shadowColor = '#00f5ff';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = 'rgba(0,245,255,0.4)';
+  ctx.fillRect(0, H() - 2, W(), 1);
+  ctx.shadowBlur = 0;
+}
+function drawScore() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.shadowColor = 'rgba(0,245,255,0.8)';
+  ctx.shadowBlur = 20;
+  ctx.font = `bold ${Math.max(28, W() * 0.1)}px 'Segoe UI', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(score, W() / 2, H() * 0.12);
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+// ─── COLLISION ─────────────────────────────────────
+function checkCollision() {
+  const bs = BIRD_SIZE() * 0.38;
+  const bx = bird.x, by = bird.y;
+  const pw = PIPE_W();
+  if (by - bs < 0 || by + bs > H()) return true;
+  for (const p of pipes) {
+    if (bx + bs > p.x && bx - bs < p.x + pw) {
+      if (by - bs < p.topH || by + bs > p.topH + GAP()) return true;
+    }
+  }
+  return false;
+}
+
+// ─── SCORE & COINS ─────────────────────────────────
+function updateScoreDisplay() {
+  document.getElementById('navScore').textContent = score;
+}
+function showCoinFloat(amount) {
+  const wrap = document.getElementById('gameWrap');
+  const el = document.createElement('div');
+  el.className = 'coin-float';
+  el.textContent = `+${amount}🪙`;
+  el.style.left = Math.random() * 60 + 20 + '%';
+  el.style.top = '30%';
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+let pendingReward = null;
+function checkRewards() {
+  if (score >= 50 && !rewardClaimed50) {
+    rewardClaimed50 = true;
+    pendingReward = {
+      type: 'gold',
+      emoji: '🎁',
+      title: 'Congratulations!',
+      desc: 'You unlocked a $1 Gift Reward!',
+      coins: 100
+    };
+    return true;
+  }
+  if (score >= 500 && !rewardClaimed500) {
+    rewardClaimed500 = true;
+    pendingReward = {
+      type: 'diamond',
+      emoji: '💎',
+      title: 'Mega Reward Unlocked!',
+      desc: 'You unlocked a $20 Diamond Gift!',
+      coins: 2000
+    };
+    return true;
+  }
+  return false;
+}
+function showRewardPopup() {
+  if (!pendingReward) return;
+  gameRunning = false;
+  const r = pendingReward;
+  const card = document.getElementById('rewardCard');
+  card.className = 'reward-card ' + r.type;
+  document.getElementById('rewardEmoji').textContent = r.emoji;
+  document.getElementById('rewardTitle').textContent = r.title;
+  document.getElementById('rewardTitle').className = 'reward-title ' + r.type;
+  document.getElementById('rewardDesc').textContent = r.desc;
+  document.getElementById('rewardCoins').textContent = `+${r.coins} 🪙`;
+  document.getElementById('rewardOverlay').classList.remove('hidden');
+}
+function claimReward() {
+  if (!pendingReward) return;
+  addCoins(pendingReward.coins, `Score milestone (${score} points)`);
+  coinsEarned += pendingReward.coins;
+  showCoinFloat(pendingReward.coins);
+  pendingReward = null;
+  document.getElementById('rewardOverlay').classList.add('hidden');
+  gameRunning = true;
+  loop();
+}
+
+// ─── GAME LOOP ─────────────────────────────────────
+function loop() {
+  if (!gameRunning) return;
+  animFrameId = requestAnimationFrame(loop);
+  frame++;
+  // Physics
+  bird.vy += GRAVITY();
+  bird.y += bird.vy;
+  bird.angle += (bird.vy * 5 - bird.angle) * 0.2;
+  // Pipe spawn interval decreases over time (harder)
+  const spawnInterval = Math.max(60, 120 - Math.floor(score / 10) * 4);
+  if (frame % spawnInterval === 0) spawnPipe();
+  // Move pipes
+  const curSpeed = speed + score * 0.0015;
+  for (const p of pipes) {
+    p.x -= curSpeed;
+    if (!p.scored && p.x + PIPE_W() < bird.x) {
+      p.scored = true;
+      score++;
+      // Every point = 2 coins
+      addCoins(2, 'Gameplay point');
+      coinsEarned += 2;
+      updateScoreDisplay();
+      showCoinFloat(2);
+      if (checkRewards()) {
+        gameRunning = false;
+        cancelAnimationFrame(animFrameId);
+        setTimeout(showRewardPopup, 200);
+        return;
+      }
+    }
+  }
+  // Cleanup off-screen pipes
+  pipes = pipes.filter(p => p.x + PIPE_W() > -10);
+  // Collision
+  if (checkCollision()) {
+    bird.alive = false;
+    gameRunning = false;
+    cancelAnimationFrame(animFrameId);
+    // Death animation
+    let dFrames = 0;
+    function deathAnim() {
+      bird.deathTimer = dFrames;
+      bird.vy += GRAVITY() * 1.5;
+      bird.y += bird.vy;
+      bird.angle = Math.min(90, bird.angle + 8);
+      drawBackground();
+      pipes.forEach(drawPipe);
+      drawFloor();
+      drawBird();
+      drawScore();
+      dFrames++;
+      if (dFrames < 35) requestAnimationFrame(deathAnim);
+      else showGameOver();
+    }
+    deathAnim();
+    return;
+  }
+  // Draw
+  drawBackground();
+  pipes.forEach(drawPipe);
+  drawFloor();
+  drawBird();
+  drawScore();
+}
+function showGameOver() {
+  const u = getUser();
+  // Update high score
+  if (score > (u.highscore || 0)) {
+    u.highscore = score;
+  }
+  u.totalgames = (u.totalgames || 0) + 1;
+  saveUser(u);
+  document.getElementById('goScore').textContent = score;
+  document.getElementById('goHigh').textContent = u.highscore;
+  document.getElementById('goCoinsEarned').textContent = coinsEarned.toLocaleString();
+  document.getElementById('goTotalCoins').textContent = (u.coins || 0).toLocaleString();
+  document.getElementById('gameOverOverlay').classList.remove('hidden');
+}
+
+// ─── ADS ───────────────────────────────────────────
+let adInterval;
+function watchAd() {
+  if (gameRunning) { gameRunning = false; cancelAnimationFrame(animFrameId); }
+  document.getElementById('adOverlay').classList.remove('hidden');
+  const claimBtn = document.getElementById('adClaimBtn');
+  const timerEl = document.getElementById('adTimer');
+  const barEl = document.getElementById('adBar');
+  claimBtn.disabled = true;
+  claimBtn.textContent = '⏳ Please wait...';
+  barEl.style.width = '0%';
+  let t = 5;
+  timerEl.textContent = t;
+  clearInterval(adInterval);
+  adInterval = setInterval(() => {
+    t--;
+    timerEl.textContent = t;
+    barEl.style.width = ((5 - t) / 5 * 100) + '%';
+    if (t <= 0) {
+      clearInterval(adInterval);
+      claimBtn.disabled = false;
+      claimBtn.textContent = '🎁 Claim 50 Coins!';
+    }
+  }, 1000);
+}
+function claimAd() {
+  clearInterval(adInterval);
+  document.getElementById('adOverlay').classList.add('hidden');
+  addCoins(50, 'Watched video ad');
+  coinsEarned += 50;
+  showCoinFloat(50);
+  updateNavCoins();
+  // Resume game if it was running
+  if (gameStarted && bird && bird.alive) {
+    gameRunning = true; loop();
+  }
+}
+
+// ─── BOOT ──────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  initGame();
+  updateNavCoins();
+  drawBackground();
+  // Draw idle bird
+  drawBird();
+});
+</script>
+</body>
+</html>
